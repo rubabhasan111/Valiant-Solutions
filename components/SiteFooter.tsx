@@ -65,7 +65,11 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-edge">
         <p className="mx-auto max-w-7xl px-5 py-5 text-xs leading-relaxed text-mute md:px-8">
-          Halfshaft is run by {operatorLine()}. Payments are processed by Stripe.
+          Halfshaft is run by {operatorLine()}, part of{" "}
+          <a href="https://valiance-platform.vercel.app" className="font-semibold text-body underline-offset-2 hover:text-accent-ink hover:underline">
+            Valiance Solutions
+          </a>
+          . Payments are processed by Stripe.
           {testMode && " Test mode: no real money moves."}
         </p>
       </div>

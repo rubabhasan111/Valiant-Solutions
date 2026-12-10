@@ -1,55 +1,32 @@
 @import "tailwindcss";
 
 /*
-  Palette adapted from the Wise-inspired DESIGN.md in VoltAgent/awesome-design-md:
-  sage canvas, olive near-black ink, one lime accent. Lime is never used as text on
-  light surfaces; --accent-ink carries the accent there instead.
-  Radius rule: buttons and cards 24px, inputs 12px, status chips full pill.
+  Valiance Solutions brand (mirrors valiance-platform/design/tokens.json): dark-only graphite
+  base, one accent (signal orange #FF6B1A) with dark text on it. --accent-ink is the accent
+  used as text on dark surfaces.
+  Radius rule: buttons 10px, inputs 8px, cards 14-16px, status chips full pill.
 */
 :root {
-  --canvas: #e8ebe6;
-  --surface: #f6f7f4;
-  --ink: #0e0f0c;
-  --body: #454745;
-  --mute: #5f615d;
-  --edge: #c9cec4;
-  --field-edge: #858981;
-  --accent: #9fe870;
-  --accent-hover: #b8f193;
-  --on-accent: #0e0f0c;
-  --accent-ink: #163300;
-  --accent-pale: #d6eec5;
-  --pending: #6f4400;
-  --pending-pale: #f5e2b3;
-  --danger: #9e1d24;
-  --danger-pale: #f5d6d7;
-  --focus: #0e0f0c;
-  --engine: rgb(14 15 12 / 0.17);
-  --spark: #4f9a24;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #0e0f0c;
-    --surface: #161814;
-    --ink: #eef1ea;
-    --body: #c0c4bb;
-    --mute: #9a9e95;
-    --edge: #2b2f27;
-    --field-edge: #5d6258;
-    --accent: #9fe870;
-    --accent-hover: #b8f193;
-    --on-accent: #0e0f0c;
-    --accent-ink: #9fe870;
-    --accent-pale: #1e2b14;
-    --pending: #ffd166;
-    --pending-pale: #372a0b;
-    --danger: #ff9095;
-    --danger-pale: #3a1315;
-    --focus: #9fe870;
-    --engine: rgb(238 241 234 / 0.13);
-    --spark: #9fe870;
-  }
+  color-scheme: dark;
+  --canvas: #0b0d10;
+  --surface: #171b21;
+  --ink: #f2f4f7;
+  --body: #c3cad3;
+  --mute: #9aa4b1;
+  --edge: #2c333c;
+  --field-edge: #3a434e;
+  --accent: #ff6b1a;
+  --accent-hover: #ff8a47;
+  --on-accent: #0b0d10;
+  --accent-ink: #ff8a47;
+  --accent-pale: #2b1a10;
+  --pending: #ffc857;
+  --pending-pale: #33270c;
+  --danger: #ff8a8d;
+  --danger-pale: #3a1416;
+  --focus: #ff6b1a;
+  --engine: rgb(242 244 247 / 0.1);
+  --spark: #ff6b1a;
 }
 
 /* Printers skip background colours, so dark mode's light text would come out pale on white
@@ -62,9 +39,10 @@
     --body: #2f312e;
     --mute: #50524e;
     --edge: #b9beb3;
-    --accent: #9fe870;
-    --on-accent: #0e0f0c;
-    --accent-ink: #163300;
+    color-scheme: light;
+    --accent: #ff6b1a;
+    --on-accent: #0b0d10;
+    --accent-ink: #b84207;
     --accent-pale: #ffffff;
     --pending: #6f4400;
     --pending-pale: #ffffff;
@@ -86,13 +64,30 @@
   --color-pending-pale: var(--pending-pale);
   --color-danger: var(--danger);
   --color-danger-pale: var(--danger-pale);
-  --font-sans: var(--font-manrope);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --font-mono: var(--font-code);
+  /* Valiance uses tighter corners than the old pill style. */
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1rem;
 }
 
 body {
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-body), ui-sans-serif, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-stretch: 108%;
 }
 
 ::selection {
@@ -122,7 +117,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 24px;
+    border-radius: 10px;
     padding: 0.75rem 1.5rem;
     font-size: 1rem;
     line-height: 1.5rem;
@@ -154,7 +149,7 @@ body {
   .btn-secondary {
     background: transparent;
     color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1px var(--field-edge);
   }
   .btn-secondary:hover {
     background: color-mix(in oklab, var(--ink) 7%, transparent);
@@ -162,9 +157,9 @@ body {
 
   .field {
     width: 100%;
-    border-radius: 12px;
+    border-radius: 8px;
     border: 1px solid var(--field-edge);
-    background: var(--canvas);
+    background: #111418;
     color: var(--ink);
     padding: 0.75rem 1rem;
     font-size: 1rem;

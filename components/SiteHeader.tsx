@@ -9,7 +9,10 @@ export function SiteHeader() {
           <span className="grid size-8 place-items-center rounded-xl bg-accent text-on-accent">
             <GearSix size={18} weight="bold" />
           </span>
-          Halfshaft
+          <span className="flex flex-col leading-none">
+            Halfshaft
+            <span className="mt-1 font-mono text-[0.6rem] font-medium tracking-[0.24em] text-mute uppercase">by Valiance</span>
+          </span>
         </Link>
         <nav aria-label="Primary" className="flex items-center gap-4 sm:gap-6">
           <Link

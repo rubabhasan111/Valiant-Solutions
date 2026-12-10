@@ -11,7 +11,7 @@ import {
 
 export type StripePanelKind = "payouts" | "payments" | "alerts";
 
-const MANROPE_CSS = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap";
+const GEIST_CSS = "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap";
 
 // Stripe's components render inside iframes, so Halfshaft's colour tokens are read at
 // runtime and passed through as appearance variables. Re-reading them on a theme change
@@ -22,9 +22,9 @@ function readAppearance() {
   return {
     overlays: "dialog" as const,
     variables: {
-      fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif",
-      borderRadius: "12px",
-      buttonBorderRadius: "24px",
+      fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif",
+      borderRadius: "8px",
+      buttonBorderRadius: "10px",
       colorPrimary: token("--accent-ink"),
       colorBackground: token("--surface"),
       colorText: token("--ink"),
@@ -69,7 +69,7 @@ export default function StripePanelInner({ panel, publishableKey }: { panel: Str
       fetchClientSecret,
       appearance: readAppearance(),
       locale: "en-AU",
-      fonts: [{ cssSrc: MANROPE_CSS }],
+      fonts: [{ cssSrc: GEIST_CSS }],
     }),
   );
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
