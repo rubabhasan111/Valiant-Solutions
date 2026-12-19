@@ -1,6 +1,7 @@
 // The link to a workshop's Valiance CRM, against a throwaway database and a stand-in CRM.
 // Run with: npm test
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import { registerHooks } from "node:module";
@@ -21,7 +22,7 @@ const KEY = "k".repeat(32);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "halfshaft-crm-"));
 const server = new EmbeddedPostgres({
   databaseDir: path.join(dir, "db"), user: "postgres", password: "local", port: PORT,
-  persistent: true, // Deleted below instead, since Windows holds the files for a moment after it stops.
+  persistent: true, // Deleted below, once it has shut down.
   initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog: () => {}, onError: () => {},
 });
 
@@ -68,7 +69,12 @@ after(async () => {
   console.error = quiet;
   await closeDb?.();
   fake.close();
-  await server.stop();
+  // On Windows the package kills Postgres outright, which can leave a worker holding the port.
+  const pgCtl = path.resolve("node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe");
+  if (process.platform === "win32") {
+    execFileSync(pgCtl, ["stop", "-D", path.join(dir, "db"), "-m", "fast", "-w", "-t", "20"], { stdio: "ignore" });
+    server.process = undefined;
+  } else await server.stop();
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
