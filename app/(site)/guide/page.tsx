@@ -80,6 +80,10 @@ export default function GuidePage() {
         <Step n={1} title="Create your Halfshaft account" time="2 minutes">
           <ol>
             <li>
+              Already have a <B>Valiance</B> login? Press <B>Log in with Valiance</B> on the login page, then{" "}
+              <B>Set up payment plans</B>, and skip to step 2. Otherwise:
+            </li>
+            <li>
               Go to <B>{site}/shop/signup</B>
               <span className="print:hidden">
                 {" "}
@@ -139,7 +143,8 @@ export default function GuidePage() {
             <li>
               Under <B>Team</B>, add your front-desk staff. You get a link to send each person, and they choose their own
               password. Staff can create plans and record payments, but can&apos;t change settings, download the payments
-              file, or change where Stripe pays you.
+              file, or change where Stripe pays you. If you log in with Valiance, add them on your Valiance <B>Team</B> page
+              instead.
             </li>
           </ol>
         </Step>

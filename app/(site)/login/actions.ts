@@ -10,15 +10,11 @@ import {
   tooManyAttemptsMessage,
 } from "@/lib/auth/rate-limit";
 import { createWorkshopSession } from "@/lib/auth/session";
+import { beginValianceLogin } from "@/lib/auth/valiance-login";
 import { db } from "@/lib/db";
+import { safeNext } from "@/lib/valiance";
 
 export type LoginState = { error?: string; email?: string } | undefined;
-
-// Only ever send people back into the dashboard, so a crafted ?next= can't redirect off-site.
-function safeNext(value: FormDataEntryValue | null): string {
-  const next = typeof value === "string" ? value : "";
-  return /^\/dashboard(\/[\w\-/]*)?$/.test(next) ? next : "/dashboard";
-}
 
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -30,8 +26,8 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const limit = await checkRateLimit("workshop_login", email, address);
   if (!limit.allowed) return { error: tooManyAttemptsMessage(limit.retryAfterMinutes), email };
 
-  const user = await db.one<{ id: number; password_hash: string; suspended: boolean }>(
-    `SELECT u.id, u.password_hash,
+  const user = await db.one<{ id: number; password_hash: string | null; ended: boolean; suspended: boolean }>(
+    `SELECT u.id, u.password_hash, u.valiance_ended_at IS NOT NULL AS ended,
             EXISTS (
               SELECT 1 FROM memberships m
                 JOIN service_centres sc ON sc.id = m.service_centre_id
@@ -52,7 +48,11 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "Halfshaft access for this workshop is paused. Contact Halfshaft to restore it.", email };
   }
 
+  if (user.ended) return { error: "This login now works through Valiance. Use Log in with Valiance above.", email };
+
   await clearAttempts("workshop_login", email);
   await createWorkshopSession(user.id);
+  // They came to join this login to their Valiance one.
+  if (formData.get("join")) redirect(await beginValianceLogin("link", "/dashboard"));
   redirect(safeNext(formData.get("next")));
 }

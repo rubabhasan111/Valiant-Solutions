@@ -18,11 +18,12 @@ export type TeamMember = {
   role: MembershipRole;
   joined_at: string;
   last_login_at: string | null;
+  valiance: boolean;
 };
 
 export function listTeam(centreId: number): Promise<TeamMember[]> {
   return db.query<TeamMember>(
-    `SELECT u.id, u.name, u.email, m.role, m.created_at AS joined_at,
+    `SELECT u.id, u.name, u.email, m.role, m.created_at AS joined_at, u.valiance_user_id IS NOT NULL AS valiance,
             (SELECT MAX(s.created_at) FROM user_sessions s WHERE s.user_id = u.id) AS last_login_at
        FROM memberships m JOIN users u ON u.id = m.user_id
       WHERE m.service_centre_id = $1

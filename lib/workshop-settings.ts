@@ -70,8 +70,8 @@ export async function changePassword(
   }
   if (input.next !== input.confirm) return { ok: false, error: "The new passwords don't match." };
 
-  const user = await db.one<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = $1", [userId]);
-  if (!user || !(await verifyPassword(input.current, user.password_hash))) {
+  const user = await db.one<{ password_hash: string | null }>("SELECT password_hash FROM users WHERE id = $1", [userId]);
+  if (!user?.password_hash || !(await verifyPassword(input.current, user.password_hash))) {
     return { ok: false, error: "Your current password isn't right." };
   }
 

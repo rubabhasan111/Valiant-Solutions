@@ -1,11 +1,11 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireWorkshop } from "@/lib/auth/dal";
-import { connectCrm, disconnectCrm, syncPlansToCrm } from "@/lib/crm";
+import { beginValianceLogin } from "@/lib/auth/valiance-login";
+import { disconnectCrm } from "@/lib/crm";
 import { hashSessionToken, WORKSHOP_SESSION_COOKIE } from "@/lib/auth/session";
 import { deliverPendingMessages } from "@/lib/messaging";
 import { EMAIL, formText } from "@/lib/validation";
@@ -19,7 +19,9 @@ const PAGE = "/dashboard/settings";
 
 export async function saveProfile(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
   const { user } = await requireWorkshop();
-  const result = await updateProfile(user.id, { name: formText(formData, "name"), email: formText(formData, "email") });
+  // A Valiance login's email comes from there.
+  const email = user.valiance ? user.email : formText(formData, "email");
+  const result = await updateProfile(user.id, { name: formText(formData, "name"), email });
   if (!result.ok) return { error: result.error };
   revalidatePath("/dashboard", "layout");
   return { saved: true };
@@ -53,6 +55,7 @@ export async function saveBusiness(_prev: SettingsFormState, formData: FormData)
 export async function inviteStaff(_prev: StaffInviteState, formData: FormData): Promise<StaffInviteState> {
   const { user, centre, role } = await requireWorkshop();
   if (role !== "owner") return { error: "Only the workshop's owner can add staff." };
+  if (centre.valiance_workshop_id) return { error: "Add people on your Valiance Team page instead." };
 
   const name = formText(formData, "staffName");
   const email = formText(formData, "staffEmail").toLowerCase();
@@ -81,15 +84,12 @@ export async function removeStaff(userId: number) {
   redirect(`${PAGE}?team=${removed ? "removed" : "nothing"}`);
 }
 
-// Owner only: the key lets this workshop's plans into its CRM.
-export async function saveCrmKey(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+// Owner only. Joins this login and workshop to the owner's Valiance account, and lets its plans
+// into the CRM there. Once joined, it's how to connect the CRM again.
+export async function connectValiance() {
   const { centre, role } = await requireWorkshop();
-  if (role !== "owner") return { error: "Only the workshop's owner can connect the CRM." };
-  const result = await connectCrm(centre.id, formText(formData, "crmKey"));
-  if (!result.ok) return { error: result.error };
-  after(() => syncPlansToCrm(centre.id));
-  revalidatePath(PAGE);
-  return { saved: true };
+  if (role !== "owner") redirect(PAGE);
+  redirect(await beginValianceLogin(centre.valiance_workshop_id ? "connect" : "link", PAGE));
 }
 
 export async function removeCrmKey() {

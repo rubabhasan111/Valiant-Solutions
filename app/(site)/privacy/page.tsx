@@ -44,6 +44,7 @@ export default function PrivacyPage() {
         <p>
           <strong className="text-ink">About workshops and their staff:</strong> names, email addresses, phone numbers,
           business details, the link to the workshop&apos;s Stripe account, and a scrambled (hashed) copy of each
+          password. If they log in with Valiance, we get their name, email, role and workshop from there instead of a
           password. Stripe collects the identity and business details it needs to verify a workshop; we receive only
           whether that verification is complete.
         </p>

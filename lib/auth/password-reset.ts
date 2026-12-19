@@ -15,7 +15,8 @@ const TOKEN = /^[\w-]{43}$/;
 // silently, if it doesn't: the page must not reveal who has an account.
 export async function requestPasswordReset(email: string): Promise<void> {
   const user = await db.one<{ id: number; name: string; email: string }>(
-    "SELECT id, name, email FROM users WHERE email = $1",
+    // People who only log in with Valiance have no password to reset.
+    "SELECT id, name, email FROM users WHERE email = $1 AND password_hash IS NOT NULL",
     [email],
   );
   if (!user) return;

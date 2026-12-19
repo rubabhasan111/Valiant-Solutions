@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { requireWorkshop } from "@/lib/auth/dal";
-import { CRM_PLANS_PAGE, getCrmConnection, type CrmConnection } from "@/lib/crm";
+import { CRM_PLANS_PAGE, getCrmConnection, VALIANCE_URL, type CrmConnection } from "@/lib/crm";
 import { formatDate, formatTimestamp } from "@/lib/schedule";
 import { listPendingStaffInvites, listTeam } from "@/lib/workshop-team";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { ConfirmButton } from "@/components/forms/ConfirmButton";
 import { SubmitButton } from "@/components/forms/SubmitButton";
-import { cancelStaffInvite, removeCrmKey, removeStaff } from "./actions";
-import { BusinessForm, CrmKeyForm, InviteStaffForm, PasswordForm, ProfileForm } from "./forms";
+import { cancelStaffInvite, connectValiance, removeCrmKey, removeStaff } from "./actions";
+import { BusinessForm, InviteStaffForm, PasswordForm, ProfileForm } from "./forms";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -19,7 +19,7 @@ const TEAM_NOTICES = {
 } as const;
 
 const CRM_PROBLEMS: Record<NonNullable<CrmConnection["problem"]>, string> = {
-  key: "Your CRM no longer accepts this key, so plans have stopped updating there. Disconnect, then connect with the new key.",
+  key: "Your CRM no longer accepts this key, so plans have stopped updating there. Press Connect again to fix it.",
   unreachable: "Your CRM couldn't be reached just now. Changes are sent again automatically.",
   refused: "Your CRM couldn't accept one of your plans. The rest are up to date. Please let us know.",
 };
@@ -99,7 +99,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                       {member.last_login_at ? `last signed in ${formatTimestamp(member.last_login_at)}` : "not signed in recently"}
                     </p>
                   </div>
-                  {member.role === "staff" && (
+                  {member.valiance && <span className="text-xs text-mute">Managed in Valiance</span>}
+                  {member.role === "staff" && !member.valiance && (
                     <form action={removeStaff.bind(null, member.id)}>
                       <ConfirmButton
                         className="text-sm font-semibold text-danger underline-offset-2 hover:underline"
@@ -143,19 +144,35 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
             )}
 
             <h3 className="mt-6 text-sm font-bold">Add someone</h3>
-            <p className="mt-1 text-sm text-body">
-              You&apos;ll get a link to send them. They choose their own password, so you never share yours.
-            </p>
-            <div className="mt-4">
-              <InviteStaffForm />
-            </div>
+            {centre.valiance_workshop_id ? (
+              <p className="mt-1 text-sm text-body">
+                Invite them on{" "}
+                <a href={`${VALIANCE_URL}/dashboard/team`} className="font-semibold text-ink underline underline-offset-2">
+                  your Valiance Team page
+                </a>
+                . Everyone on your team there can open this site with the same login, and taking them off the team there
+                stops it.
+              </p>
+            ) : (
+              <>
+                <p className="mt-1 text-sm text-body">
+                  You&apos;ll get a link to send them. They choose their own password, so you never share yours.
+                </p>
+                <div className="mt-4">
+                  <InviteStaffForm />
+                </div>
+              </>
+            )}
           </Section>
         )}
 
         {owner && (
           <Section
-            title="Valiance CRM"
-            description="Show each plan on the customer's record in your Valiance CRM, with missed payments on the call list. Your CRM gets the customer's name, contact details and rego, what the plan is for, and what's paid. It never gets bank details, and it can't change a plan."
+            title="Valiance"
+            description={
+              (centre.valiance_workshop_id ? "This site uses your Valiance login. " : "Use one login for this site and your Valiance dashboard. ") +
+              "Each plan shows on the customer's record in your Valiance CRM, with missed payments on the call list. Your CRM gets the customer's name, contact details and rego, what the plan is for, and what's paid. It never gets bank details, and it can't change a plan."
+            }
           >
             {crm ? (
               <div className="grid gap-4 text-sm">
@@ -172,6 +189,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                   <a href={CRM_PLANS_PAGE} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
                     See your plans in Valiance<span className="sr-only"> (opens in a new tab)</span>
                   </a>
+                  {(crm.problem === "key" || !centre.valiance_workshop_id) && (
+                    <form action={connectValiance}>
+                      <SubmitButton pendingLabel="Opening Valiance" className="font-semibold underline underline-offset-2">
+                        {centre.valiance_workshop_id ? "Connect again" : "Use my Valiance login"}
+                      </SubmitButton>
+                    </form>
+                  )}
                   <form action={removeCrmKey}>
                     <ConfirmButton
                       className="font-semibold text-danger underline-offset-2 hover:underline"
@@ -184,18 +208,24 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                 </div>
               </div>
             ) : (
-              <CrmKeyForm />
+              <form action={connectValiance}>
+                <SubmitButton pendingLabel="Opening Valiance">
+                  {centre.valiance_workshop_id ? "Connect my CRM" : "Use my Valiance login"}
+                </SubmitButton>
+              </form>
             )}
           </Section>
         )}
 
         <Section title="Your login">
-          <ProfileForm name={user.name} email={user.email} />
+          <ProfileForm name={user.name} email={user.email} valiance={user.valiance} />
         </Section>
 
-        <Section title="Password" description="Changing it signs you out everywhere else.">
-          <PasswordForm />
-        </Section>
+        {user.has_password && (
+          <Section title="Password" description="Changing it signs you out everywhere else.">
+            <PasswordForm />
+          </Section>
+        )}
       </div>
     </main>
   );

@@ -3,16 +3,16 @@ import { db, type PlanStatus } from "@/lib/db";
 
 // Keeps the workshop's Valiance CRM up to date with its payment plans.
 //
-// - The owner makes a key in their Valiance dashboard and pastes it into Settings here. The key
-//   can only add and update plans in that one CRM.
+// - When the owner joins this site to Valiance, it hands over a key that can only add and update
+//   plans in that one CRM.
 // - Information only goes one way. Nothing in the CRM can change a plan or a payment.
 // - Each plan's details are compared with what was last sent, so anything missed (the CRM was
 //   down, a deploy) goes out on the next run of the scheduled job.
 // - Nothing here may ever hold up or break a debit: callers run it last, and it never throws.
 
-const base = () => (process.env.VALIANCE_URL?.trim() || "https://valiance-platform.vercel.app").replace(/\/$/, "");
+export const VALIANCE_URL = (process.env.VALIANCE_URL?.trim() || "https://valiance-platform.vercel.app").replace(/\/$/, "");
 
-export const CRM_PLANS_PAGE = `${base()}/dashboard/payment-plans`;
+export const CRM_PLANS_PAGE = `${VALIANCE_URL}/dashboard/payment-plans`;
 
 export type CrmConnection = {
   workshop_name: string;
@@ -30,11 +30,11 @@ export async function getCrmConnection(centreId: number): Promise<CrmConnection 
   );
 }
 
-async function call(key: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
-  const res = await fetch(`${base()}/api/payment-plans`, {
-    method: body ? "POST" : "GET",
-    headers: { Authorization: `Bearer ${key}`, ...(body ? { "Content-Type": "application/json" } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+async function send(key: string, plan: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
+  const res = await fetch(`${VALIANCE_URL}/api/payment-plans`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify(plan),
     cache: "no-store",
     // Never pass the key on to another address.
     redirect: "error",
@@ -43,22 +43,8 @@ async function call(key: string, body?: unknown): Promise<{ status: number; json
   return { status: res.status, json: ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown> };
 }
 
-// Checks the key with the CRM before saving it, and starts with every plan unsent.
-export async function connectCrm(centreId: number, input: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  const key = input.trim();
-  if (!/^[A-Za-z0-9_-]{32}$/.test(key) || key.startsWith("demo_")) {
-    return { ok: false, error: "That doesn't look like a connection key. Copy it again from Payment plans in your Valiance dashboard." };
-  }
-  let workshop: unknown;
-  try {
-    const { status, json } = await call(key);
-    if (status === 401) return { ok: false, error: "That key doesn't work. If it was replaced, copy the new one." };
-    workshop = json.workshop;
-    if (status !== 200 || typeof workshop !== "string") throw new Error(`answered ${status}`);
-  } catch (err) {
-    console.error("Checking a CRM key failed:", err instanceof Error ? err.message : err);
-    return { ok: false, error: "We couldn't reach your CRM. Please try again in a few minutes." };
-  }
+// Valiance hands over the key when an owner connects. Starts with every plan unsent.
+export async function saveCrmKey(centreId: number, key: string, workshop: string) {
   await db.run(
     `INSERT INTO crm_connections (service_centre_id, api_key, workshop_name) VALUES ($1, $2, $3)
      ON CONFLICT (service_centre_id) DO UPDATE
@@ -66,7 +52,6 @@ export async function connectCrm(centreId: number, input: string): Promise<{ ok:
     [centreId, key, workshop],
   );
   await db.run("UPDATE payment_plans SET crm_sent = NULL WHERE service_centre_id = $1", [centreId]);
-  return { ok: true };
 }
 
 export async function disconnectCrm(centreId: number) {
@@ -125,7 +110,7 @@ async function sendCentre(centreId: number, key: string, deadline: number): Prom
     if (mark === crm_sent) continue;
     if (sent >= BUSY_CENTRE_LIMIT || Date.now() > deadline) break; // The next run carries on from here.
     try {
-      const { status, json } = await call(key, { ...plan, as_of });
+      const { status, json } = await send(key, { ...plan, as_of });
       if (status === 401) problem = "key";
       else if (status === 400) {
         console.error(`CRM refused plan ${plan.ref}: ${json.error ?? ""} ${json.field ?? ""}`);

@@ -1,30 +1,11 @@
 // The link to a workshop's Valiance CRM, against a throwaway database and a stand-in CRM.
 // Run with: npm test
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
 import http from "node:http";
-import { registerHooks } from "node:module";
-import os from "node:os";
-import path from "node:path";
 import { after, before, test } from "node:test";
-import { pathToFileURL } from "node:url";
-import EmbeddedPostgres from "embedded-postgres";
+import { startDatabase } from "./setup.mjs";
 
-// Lets Node load the app's own files, which import each other as "@/lib/...".
-registerHooks({
-  resolve: (specifier, context, next) =>
-    next(specifier.startsWith("@/") ? pathToFileURL(path.resolve(`${specifier.slice(2)}.ts`)).href : specifier, context),
-});
-
-const PORT = 54330;
 const KEY = "k".repeat(32);
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "halfshaft-crm-"));
-const server = new EmbeddedPostgres({
-  databaseDir: path.join(dir, "db"), user: "postgres", password: "local", port: PORT,
-  persistent: true, // Deleted below, once it has shut down.
-  initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog: () => {}, onError: () => {},
-});
 
 const received = [];
 let mode = "ok";
@@ -33,24 +14,20 @@ const fake = http.createServer(async (req, res) => {
   for await (const chunk of req) body += chunk;
   const reply = (status, json) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(json));
   if (mode === "down") return reply(503, {});
-  if (mode === "moved") return res.writeHead(302, { location: "/elsewhere" }).end();
   if (mode === "revoked" || req.headers.authorization !== `Bearer ${KEY}`) return reply(401, { error: "no" });
-  if (req.method === "GET") return reply(200, { workshop: "Test Motors" });
   const plan = JSON.parse(body);
   if (mode === "refuse2" && plan.description === "Second") return reply(400, { error: "no", field: "description" });
   received.push(plan);
   reply(200, { ok: true });
 });
 
-let db, crm, plans, actions, closeDb;
+let stopDatabase, db, crm, plans, actions, closeDb;
 let centre, other, first;
 const quiet = console.error;
 
 before(async () => {
-  await server.initialise();
-  await server.start();
+  stopDatabase = await startDatabase(54330);
   await new Promise((r) => fake.listen(0, "127.0.0.1", r));
-  process.env.DATABASE_URL = `postgres://postgres:local@localhost:${PORT}/postgres`;
   process.env.VALIANCE_URL = `http://127.0.0.1:${fake.address().port}`;
   console.error = () => {}; // Expected failures are logged.
   ({ db, closeDb } = await import("../lib/db.ts"));
@@ -69,13 +46,7 @@ after(async () => {
   console.error = quiet;
   await closeDb?.();
   fake.close();
-  // On Windows the package kills Postgres outright, which can leave a worker holding the port.
-  const pgCtl = path.resolve("node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe");
-  if (process.platform === "win32") {
-    execFileSync(pgCtl, ["stop", "-D", path.join(dir, "db"), "-m", "fast", "-w", "-t", "20"], { stdio: "ignore" });
-    server.process = undefined;
-  } else await server.stop();
-  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  await stopDatabase?.();
 });
 
 const newPlan = (centreId, description, email) =>
@@ -91,15 +62,8 @@ test("nothing is sent before a workshop connects", async () => {
   assert.equal(received.length, 0);
 });
 
-test("a key is checked before it's saved", async () => {
-  for (const bad of ["", "short", "demo_" + "x".repeat(27), "z".repeat(32)]) assert.equal((await crm.connectCrm(centre, bad)).ok, false);
-  mode = "down";
-  assert.match((await crm.connectCrm(centre, KEY)).error, /couldn't reach/);
-  mode = "moved";
-  assert.match((await crm.connectCrm(centre, KEY)).error, /couldn't reach/);
-  mode = "ok";
-  assert.equal(await crm.getCrmConnection(centre), undefined);
-  assert.deepEqual(await crm.connectCrm(centre, ` ${KEY}\n`), { ok: true });
+test("the key is saved, and never read back out", async () => {
+  await crm.saveCrmKey(centre, KEY, "Test Motors");
   const connection = await crm.getCrmConnection(centre);
   assert.equal(connection.workshop_name, "Test Motors");
   assert.ok(!JSON.stringify(connection).includes(KEY));
@@ -167,7 +131,7 @@ test("a replaced key is reported, and reconnecting sends running plans again", a
   mode = "ok";
   await crm.disconnectCrm(centre);
   assert.equal(await crm.syncPlansToCrm(), 0);
-  await crm.connectCrm(centre, KEY);
+  await crm.saveCrmKey(centre, KEY, "Test Motors");
   // The cancelled plan stays out: a new connection only gets plans still running.
   assert.equal(await crm.syncPlansToCrm(), 2);
 });

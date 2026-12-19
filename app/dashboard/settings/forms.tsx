@@ -6,7 +6,6 @@ import { Field } from "@/components/forms/Field";
 import { FormError } from "@/components/forms/FormError";
 import {
   saveBusiness,
-  saveCrmKey,
   savePassword,
   saveProfile,
   inviteStaff,
@@ -28,12 +27,18 @@ function Submit({ pending, label, pendingLabel }: { pending: boolean; label: str
   );
 }
 
-export function ProfileForm({ name, email }: { name: string; email: string }) {
+export function ProfileForm({ name, email, valiance }: { name: string; email: string; valiance: boolean }) {
   const [state, action, pending] = useActionState(saveProfile, undefined);
   return (
     <form action={action} className="grid gap-4 sm:max-w-md">
       <Field id="name" label="Your name" autoComplete="name" required defaultValue={name} />
-      <Field id="email" type="email" label="Your login email" autoComplete="email" required defaultValue={email} />
+      {valiance ? (
+        <p className="text-sm text-body">
+          You log in with your Valiance account.
+        </p>
+      ) : (
+        <Field id="email" type="email" label="Your login email" autoComplete="email" required defaultValue={email} />
+      )}
       {state?.error && <FormError>{state.error}</FormError>}
       {state?.saved && <Saved text="Saved." />}
       <Submit pending={pending} label="Save" pendingLabel="Saving" />
@@ -126,23 +131,5 @@ export function InviteStaffForm() {
         </div>
       )}
     </>
-  );
-}
-
-export function CrmKeyForm() {
-  const [state, action, pending] = useActionState(saveCrmKey, undefined);
-  return (
-    <form action={action} className="grid gap-4 sm:max-w-md">
-      <Field
-        id="crmKey"
-        type="password"
-        label="Connection key"
-        hint="From Payment plans in your Valiance dashboard."
-        autoComplete="off"
-        required
-      />
-      {state?.error && <FormError>{state.error}</FormError>}
-      <Submit pending={pending} label="Connect" pendingLabel="Checking" />
-    </form>
   );
 }

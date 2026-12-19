@@ -16,7 +16,13 @@ export function SignupForm() {
     <form action={action} className="grid gap-5">
       <div>
         <h2 className="text-xl font-extrabold tracking-tight">Create your workshop account</h2>
-        <p className="mt-1 text-sm text-body">You&apos;ll use this login to manage payment plans.</p>
+        <p className="mt-1 text-sm text-body">
+          Already use Valiance?{" "}
+          <a href="/api/valiance/start" className="font-semibold text-ink underline underline-offset-2">
+            Use that login
+          </a>{" "}
+          instead.
+        </p>
       </div>
 
       <Field

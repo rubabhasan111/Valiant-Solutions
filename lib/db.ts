@@ -13,6 +13,8 @@ export type ServiceCentre = {
   becs_capability: string | null;
   // Set by a Halfshaft admin to block the workshop's logins. Debits on existing plans keep running.
   suspended_at: string | null;
+  // Set once the workshop logs in with Valiance.
+  valiance_workshop_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -469,8 +471,22 @@ CREATE TABLE crm_connections (
 ALTER TABLE payment_plans ADD COLUMN crm_sent text;
 `;
 
+// Workshops can log in with Valiance. The grant is how we ask Valiance whether someone is still
+// on the team; once they aren't, valiance_ended_at keeps them out until Valiance lets them in again.
+const SCHEMA_V10 = `
+ALTER TABLE service_centres ADD COLUMN valiance_workshop_id uuid UNIQUE;
+ALTER TABLE users
+  -- Null for people who only ever log in with Valiance.
+  ALTER COLUMN password_hash DROP NOT NULL,
+  ADD COLUMN valiance_user_id    uuid UNIQUE,
+  ADD COLUMN valiance_grant      text,
+  ADD COLUMN valiance_checked_at timestamptz,
+  ADD COLUMN valiance_ended_at   timestamptz,
+  ADD CONSTRAINT users_can_log_in CHECK (password_hash IS NOT NULL OR valiance_user_id IS NOT NULL);
+`;
+
 // Applied in order, once each. Never edit a migration that has shipped; add a new one.
-const MIGRATIONS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9];
+const MIGRATIONS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9, SCHEMA_V10];
 
 // The start of the current month in Sydney, for "this month" totals.
 export const SYDNEY_MONTH_START =
