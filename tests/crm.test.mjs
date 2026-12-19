@@ -20,7 +20,8 @@ const PORT = 54330;
 const KEY = "k".repeat(32);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "halfshaft-crm-"));
 const server = new EmbeddedPostgres({
-  databaseDir: path.join(dir, "db"), user: "postgres", password: "local", port: PORT, persistent: false,
+  databaseDir: path.join(dir, "db"), user: "postgres", password: "local", port: PORT,
+  persistent: true, // Deleted below instead, since Windows holds the files for a moment after it stops.
   initdbFlags: ["--encoding=UTF8", "--locale=C"], onLog: () => {}, onError: () => {},
 });
 
@@ -68,7 +69,7 @@ after(async () => {
   await closeDb?.();
   fake.close();
   await server.stop();
-  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 const newPlan = (centreId, description, email) =>
