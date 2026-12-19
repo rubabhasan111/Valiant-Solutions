@@ -6,6 +6,7 @@ import { Field } from "@/components/forms/Field";
 import { FormError } from "@/components/forms/FormError";
 import {
   saveBusiness,
+  saveCrmKey,
   savePassword,
   saveProfile,
   inviteStaff,
@@ -125,5 +126,23 @@ export function InviteStaffForm() {
         </div>
       )}
     </>
+  );
+}
+
+export function CrmKeyForm() {
+  const [state, action, pending] = useActionState(saveCrmKey, undefined);
+  return (
+    <form action={action} className="grid gap-4 sm:max-w-md">
+      <Field
+        id="crmKey"
+        type="password"
+        label="Connection key"
+        hint="From Payment plans in your Valiance dashboard."
+        autoComplete="off"
+        required
+      />
+      {state?.error && <FormError>{state.error}</FormError>}
+      <Submit pending={pending} label="Connect" pendingLabel="Checking" />
+    </form>
   );
 }

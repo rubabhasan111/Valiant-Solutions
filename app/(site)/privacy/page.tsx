@@ -75,6 +75,11 @@ export default function PrivacyPage() {
             belonging to other workshops.
           </li>
           <li>
+            <strong className="text-ink">The workshop&apos;s customer records in Valiance</strong>, if the workshop has
+            connected them: your name, contact details and registration, and your plan and payments. Never your bank
+            details.
+          </li>
+          <li>
             <strong className="text-ink">Stripe</strong>, which processes the direct debits and holds bank details.
           </li>
           <li>

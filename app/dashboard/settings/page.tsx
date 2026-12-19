@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { requireWorkshop } from "@/lib/auth/dal";
+import { CRM_PLANS_PAGE, getCrmConnection, type CrmConnection } from "@/lib/crm";
 import { formatDate, formatTimestamp } from "@/lib/schedule";
 import { listPendingStaffInvites, listTeam } from "@/lib/workshop-team";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { ConfirmButton } from "@/components/forms/ConfirmButton";
 import { SubmitButton } from "@/components/forms/SubmitButton";
-import { cancelStaffInvite, removeStaff } from "./actions";
-import { BusinessForm, InviteStaffForm, PasswordForm, ProfileForm } from "./forms";
+import { cancelStaffInvite, removeCrmKey, removeStaff } from "./actions";
+import { BusinessForm, CrmKeyForm, InviteStaffForm, PasswordForm, ProfileForm } from "./forms";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -16,6 +17,12 @@ const TEAM_NOTICES = {
   "invite-cancelled": "Invite cancelled. That link no longer works.",
   nothing: "Nothing changed: that person or invite was already gone.",
 } as const;
+
+const CRM_PROBLEMS: Record<NonNullable<CrmConnection["problem"]>, string> = {
+  key: "Your CRM no longer accepts this key, so plans have stopped updating there. Disconnect, then connect with the new key.",
+  unreachable: "Your CRM couldn't be reached just now. Changes are sent again automatically.",
+  refused: "Your CRM couldn't accept one of your plans. The rest are up to date. Please let us know.",
+};
 
 function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
@@ -34,9 +41,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
   const teamNotice =
     typeof teamParam === "string" && teamParam in TEAM_NOTICES ? TEAM_NOTICES[teamParam as keyof typeof TEAM_NOTICES] : null;
 
-  const [team, invites] = owner
-    ? await Promise.all([listTeam(centre.id), listPendingStaffInvites(centre.id)])
-    : [[], []];
+  const [team, invites, crm] = owner
+    ? await Promise.all([listTeam(centre.id), listPendingStaffInvites(centre.id), getCrmConnection(centre.id)])
+    : [[], [], undefined];
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-8 md:px-10 md:py-12">
@@ -142,6 +149,43 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
             <div className="mt-4">
               <InviteStaffForm />
             </div>
+          </Section>
+        )}
+
+        {owner && (
+          <Section
+            title="Valiance CRM"
+            description="Show each plan on the customer's record in your Valiance CRM, with missed payments on the call list. Your CRM gets the customer's name, contact details and rego, what the plan is for, and what's paid. It never gets bank details, and it can't change a plan."
+          >
+            {crm ? (
+              <div className="grid gap-4 text-sm">
+                <p>
+                  Connected to <span className="font-semibold">{crm.workshop_name}</span> since {formatTimestamp(crm.connected_at)}.{" "}
+                  {crm.last_sent_at ? `Last update sent ${formatTimestamp(crm.last_sent_at)}.` : "Nothing sent yet."}
+                </p>
+                {crm.problem && (
+                  <p role="status" className="rounded-2xl border border-danger px-4 py-3 font-semibold text-danger">
+                    {CRM_PROBLEMS[crm.problem]}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-5">
+                  <a href={CRM_PLANS_PAGE} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                    See your plans in Valiance<span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                  <form action={removeCrmKey}>
+                    <ConfirmButton
+                      className="font-semibold text-danger underline-offset-2 hover:underline"
+                      pendingLabel="Disconnecting"
+                      confirmMessage="Disconnect your CRM? Plans stop updating there. Payments aren't affected."
+                    >
+                      Disconnect
+                    </ConfirmButton>
+                  </form>
+                </div>
+              </div>
+            ) : (
+              <CrmKeyForm />
+            )}
           </Section>
         )}
 

@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireWorkshop } from "@/lib/auth/dal";
+import { syncPlansToCrm } from "@/lib/crm";
 import { deliverPendingMessages } from "@/lib/messaging";
 import { formatAud } from "@/lib/money";
 import { normaliseAuMobile } from "@/lib/phone";
@@ -117,6 +118,7 @@ export async function createPlanAction(_prev: PlanFormState, formData: FormData)
   // Email and text the customer their link straight away, without holding up the page.
   await queuePlanLink(planId, "created");
   after(() => deliverPendingMessages());
+  after(() => syncPlansToCrm(centre.id));
 
   redirect(`/dashboard/plans/${planId}?created=1`);
 }

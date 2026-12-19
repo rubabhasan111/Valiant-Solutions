@@ -1,5 +1,6 @@
 import { checkAlerts, smsCreditBalance } from "@/lib/alerts";
 import { purgeOldAuthAttempts } from "@/lib/auth/rate-limit";
+import { syncPlansToCrm } from "@/lib/crm";
 import { db } from "@/lib/db";
 import { runDebitJob, type DebitJobResult } from "@/lib/debits";
 import { deliverPendingMessages, type MessageDeliveryResult } from "@/lib/messaging";
@@ -62,6 +63,7 @@ export async function runDebitsAndEmails(asOf: string, trigger: JobTrigger, opti
     const summary = summariseDebitRun(debits, reminders, messages, resumedPlans);
     await db.run("UPDATE job_runs SET finished_at = now(), result = $1 WHERE id = $2", [JSON.stringify(summary), run!.id]);
     await raiseAlerts();
+    await syncPlansToCrm();
     return { debits, reminders, messages, summary };
   } catch (err) {
     await db

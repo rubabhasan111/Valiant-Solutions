@@ -453,8 +453,24 @@ CREATE TABLE workshop_invites (
 CREATE INDEX idx_workshop_invites_centre ON workshop_invites (service_centre_id, created_at);
 `;
 
+// Workshops can link their Valiance CRM, so their plans show on their customers' records there.
+const SCHEMA_V9 = `
+CREATE TABLE crm_connections (
+  service_centre_id integer PRIMARY KEY REFERENCES service_centres(id) ON DELETE CASCADE,
+  -- Can only add and update plans in this workshop's CRM. Never shown again once saved.
+  api_key           text NOT NULL,
+  workshop_name     text NOT NULL,
+  connected_at      timestamptz NOT NULL DEFAULT now(),
+  last_sent_at      timestamptz,
+  problem           text CHECK (problem IN ('key', 'unreachable', 'refused'))
+);
+
+-- A fingerprint of the details last sent to the CRM. Different from now means it needs sending.
+ALTER TABLE payment_plans ADD COLUMN crm_sent text;
+`;
+
 // Applied in order, once each. Never edit a migration that has shipped; add a new one.
-const MIGRATIONS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8];
+const MIGRATIONS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMA_V9];
 
 // The start of the current month in Sydney, for "this month" totals.
 export const SYDNEY_MONTH_START =

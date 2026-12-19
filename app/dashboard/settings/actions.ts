@@ -1,9 +1,11 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireWorkshop } from "@/lib/auth/dal";
+import { connectCrm, disconnectCrm, syncPlansToCrm } from "@/lib/crm";
 import { hashSessionToken, WORKSHOP_SESSION_COOKIE } from "@/lib/auth/session";
 import { deliverPendingMessages } from "@/lib/messaging";
 import { EMAIL, formText } from "@/lib/validation";
@@ -77,4 +79,21 @@ export async function removeStaff(userId: number) {
   if (role !== "owner") redirect(PAGE);
   const removed = await removeStaffMember(centre.id, userId);
   redirect(`${PAGE}?team=${removed ? "removed" : "nothing"}`);
+}
+
+// Owner only: the key lets this workshop's plans into its CRM.
+export async function saveCrmKey(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  const { centre, role } = await requireWorkshop();
+  if (role !== "owner") return { error: "Only the workshop's owner can connect the CRM." };
+  const result = await connectCrm(centre.id, formText(formData, "crmKey"));
+  if (!result.ok) return { error: result.error };
+  after(() => syncPlansToCrm(centre.id));
+  revalidatePath(PAGE);
+  return { saved: true };
+}
+
+export async function removeCrmKey() {
+  const { centre, role } = await requireWorkshop();
+  if (role === "owner") await disconnectCrm(centre.id);
+  redirect(PAGE);
 }

@@ -5,7 +5,7 @@ export const LEGAL = {
   operator: "Valiant Solutions",
   abn: process.env.BUSINESS_ABN?.trim() || null,
   contactEmail: process.env.CONTACT_EMAIL?.trim() || null,
-  lastUpdated: "21 September 2026",
+  lastUpdated: "20 December 2026",
   // Set to true once a lawyer has reviewed both pages; until then they say they're drafts.
   reviewed: false,
 };

@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { after } from "next/server";
+import { syncPlansToCrm } from "@/lib/crm";
 import { deliverPendingMessages } from "@/lib/messaging";
 import { forgetEvent, handleStripeEvent, recordEvent } from "@/lib/stripe-events";
 import { getStripe } from "@/lib/stripe";
@@ -39,5 +40,6 @@ export async function POST(request: Request) {
 
   // Send any emails and texts the event queued, after Stripe has its response.
   after(() => deliverPendingMessages());
+  after(() => syncPlansToCrm());
   return Response.json({ received: true });
 }

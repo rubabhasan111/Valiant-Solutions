@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireWorkshop } from "@/lib/auth/dal";
+import { syncPlansToCrm } from "@/lib/crm";
 import { deliverPendingMessages } from "@/lib/messaging";
 import {
   cancelPlan,
@@ -43,6 +44,7 @@ function finish(planId: number, result: PlanActionResult, done: string): never {
   const page = `/dashboard/plans/${planId}`;
   if (!result.ok) redirect(`${page}?problem=${result.error}`);
   after(() => deliverPendingMessages());
+  after(() => syncPlansToCrm());
   redirect(`${page}?done=${done}`);
 }
 
