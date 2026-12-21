@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { hashSessionToken } from "@/lib/auth/tokens";
-import { saveCrmKey, VALIANCE_URL } from "@/lib/crm";
+import { saveCrmKey, VALIANCE_URL, valianceHome } from "@/lib/crm";
 import { db, isUniqueViolation, transaction, type MembershipRole } from "@/lib/db";
 
 // Workshops log in here with their Valiance account.
@@ -40,15 +40,23 @@ export function safeNext(value: unknown): string {
 }
 
 // The secret stays in a cookie on this site; only its hash goes to Valiance. A state that
-// starts with "r_" is a second try, so two failures in a row can't loop forever.
-export function newPendingLogin(mode: ValianceMode, to: string, retry = false): { pending: PendingLogin; url: string } {
-  const pending = { state: token(retry ? "r_" : "s_"), verifier: token(), mode, to };
-  const url = new URL("/dashboard/open/payment-plans", VALIANCE_URL);
+// starts with "r" is a second try, so two failures in a row can't loop forever. An "m" after
+// that means they log in on the main Valiance site, not Payment Plans' own.
+export function newPendingLogin(
+  mode: ValianceMode,
+  to: string,
+  { retry = false, main = false }: { retry?: boolean; main?: boolean } = {},
+): { pending: PendingLogin; url: string } {
+  const pending = { state: token(`${retry ? "r" : "s"}${main ? "m" : ""}_`), verifier: token(), mode, to };
+  const url = new URL("/dashboard/open/payment-plans", valianceHome(main));
   url.searchParams.set("state", pending.state);
   url.searchParams.set("challenge", createHash("sha256").update(pending.verifier).digest("hex"));
   if (mode !== "login") url.searchParams.set("connect", "1");
   return { pending, url: url.toString() };
 }
+
+export const isRetry = (state: string) => /^rm?_/.test(state);
+export const isFromMain = (state: string) => /^[rs]m_/.test(state);
 
 export function readPendingLogin(cookie: string | undefined): PendingLogin | null {
   try {

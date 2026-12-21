@@ -12,7 +12,11 @@ import { db, type PlanStatus } from "@/lib/db";
 
 export const VALIANCE_URL = (process.env.VALIANCE_URL?.trim() || "https://valiance-platform.vercel.app").replace(/\/$/, "");
 
-export const CRM_PLANS_PAGE = `${VALIANCE_URL}/dashboard/payment-plans`;
+// Payment Plans' own Valiance site: its login page, team and list of plans. Owners who came from
+// the main Valiance site stay with that one.
+const PAYMENTS_URL = (process.env.VALIANCE_PAYMENTS_URL?.trim() || "https://valiance-payments.vercel.app").replace(/\/$/, "");
+
+export const valianceHome = (main: boolean): string => (main ? VALIANCE_URL : PAYMENTS_URL);
 
 export type CrmConnection = {
   workshop_name: string;

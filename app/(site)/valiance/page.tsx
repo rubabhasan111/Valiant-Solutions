@@ -6,7 +6,7 @@ import { getWorkshopContext } from "@/lib/auth/dal";
 import type { SignInProblem } from "@/lib/valiance";
 import { setUpWithValiance } from "./actions";
 
-export const metadata: Metadata = { title: "Log in with Valiance", robots: { index: false } };
+export const metadata: Metadata = { title: "Log in", robots: { index: false } };
 
 const MESSAGES: Record<Exclude<SignInProblem, "choose"> | "failed", { title: string; body: string; join?: boolean }> = {
   failed: { title: "That didn't go through", body: "The login took too long or was already used. Please try again." },
@@ -88,7 +88,7 @@ export default async function ValiancePage({ searchParams }: PageProps<"/valianc
               <Link href="/privacy" className="font-semibold text-ink underline underline-offset-2">
                 privacy policy
               </Link>
-              . Next, Stripe verifies your business. Your plans will also show in your Valiance CRM.
+              . Next, Stripe verifies your business. Your plans will also show in your Valiance dashboard.
             </p>
           </>
         )}

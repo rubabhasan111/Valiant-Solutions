@@ -80,7 +80,7 @@ export default function GuidePage() {
         <Step n={1} title="Create your Halfshaft account" time="2 minutes">
           <ol>
             <li>
-              Already have a <B>Valiance</B> login? Press <B>Log in with Valiance</B> on the login page, then{" "}
+              Already have a <B>Valiance</B> login? Press <B>Log in to Payment Plans</B> on the login page, then{" "}
               <B>Set up payment plans</B>, and skip to step 2. Otherwise:
             </li>
             <li>

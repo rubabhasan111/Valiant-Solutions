@@ -4,7 +4,7 @@ import { getWorkshopUser } from "@/lib/auth/dal";
 import { createWorkshopSession, destroyWorkshopSession } from "@/lib/auth/session";
 import { beginValianceLogin, takePendingLogin } from "@/lib/auth/valiance-login";
 import { syncPlansToCrm } from "@/lib/crm";
-import { signInFromValiance, swapCode, type ValianceIdentity } from "@/lib/valiance";
+import { isFromMain, isRetry, signInFromValiance, swapCode, type ValianceIdentity } from "@/lib/valiance";
 
 // Valiance sends people back here with a one-time code.
 export async function GET(request: NextRequest) {
@@ -16,8 +16,8 @@ export async function GET(request: NextRequest) {
   // Not the trip this browser started, such as a sign-in email opened on another device. They're
   // logged in to Valiance by now, so a fresh start goes straight through. Try that once.
   if (!pending || pending.state !== state || !/^[\w-]{32}$/.test(code)) {
-    if (state.startsWith("r_")) redirect("/valiance?problem=failed");
-    redirect(await beginValianceLogin("login", pending?.to ?? "/dashboard", true));
+    if (isRetry(state)) redirect("/valiance?problem=failed");
+    redirect(await beginValianceLogin("login", pending?.to ?? "/dashboard", { retry: true, main: isFromMain(state) }));
   }
 
   let who: ValianceIdentity | null = null;

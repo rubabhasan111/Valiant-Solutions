@@ -48,7 +48,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "Halfshaft access for this workshop is paused. Contact Halfshaft to restore it.", email };
   }
 
-  if (user.ended) return { error: "This login now works through Valiance. Use Log in with Valiance above.", email };
+  if (user.ended) return { error: "This login now works through Valiance. Use Log in to Payment Plans above.", email };
 
   await clearAttempts("workshop_login", email);
   await createWorkshopSession(user.id);

@@ -16,13 +16,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-16">
       <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight">{join ? "Join your two logins" : "Log in to your workshop"}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-body">{join ? "Log in once with your password for this site. After that, your Valiance login opens it." : "Use the same login as your Valiance dashboard."}</p>
+      <p className="mt-4 text-lg leading-relaxed text-body">{join ? "Log in once with your password for this site. After that, your Valiance login opens it." : "The same email works for every Valiance tool your workshop uses."}</p>
 
       <div className="mt-8 rounded-3xl border border-edge bg-surface p-6 md:p-8">
         {!join && (
           <>
             <a href={`/api/valiance/start?to=${encodeURIComponent(next)}`} className="btn btn-primary w-full">
-              Log in with Valiance
+              Log in to Payment Plans
             </a>
             <p className="my-6 text-center text-sm text-mute">Or with a password for this site</p>
           </>

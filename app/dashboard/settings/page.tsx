@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { requireWorkshop } from "@/lib/auth/dal";
-import { CRM_PLANS_PAGE, getCrmConnection, VALIANCE_URL, type CrmConnection } from "@/lib/crm";
+import { usesMainSite } from "@/lib/auth/valiance-login";
+import { getCrmConnection, valianceHome, type CrmConnection } from "@/lib/crm";
 import { formatDate, formatTimestamp } from "@/lib/schedule";
 import { listPendingStaffInvites, listTeam } from "@/lib/workshop-team";
 import { PageHeader } from "@/components/dashboard/PageHeader";
@@ -37,6 +38,7 @@ function Section({ title, description, children }: { title: string; description?
 export default async function SettingsPage({ searchParams }: PageProps<"/dashboard/settings">) {
   const { user, centre, role } = await requireWorkshop();
   const owner = role === "owner";
+  const home = valianceHome(await usesMainSite());
   const { team: teamParam } = await searchParams;
   const teamNotice =
     typeof teamParam === "string" && teamParam in TEAM_NOTICES ? TEAM_NOTICES[teamParam as keyof typeof TEAM_NOTICES] : null;
@@ -147,7 +149,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
             {centre.valiance_workshop_id ? (
               <p className="mt-1 text-sm text-body">
                 Invite them on{" "}
-                <a href={`${VALIANCE_URL}/dashboard/team`} className="font-semibold text-ink underline underline-offset-2">
+                <a href={`${home}/dashboard/team`} className="font-semibold text-ink underline underline-offset-2">
                   your Valiance Team page
                 </a>
                 . Everyone on your team there can open this site with the same login, and taking them off the team there
@@ -171,7 +173,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
             title="Valiance"
             description={
               (centre.valiance_workshop_id ? "This site uses your Valiance login. " : "Use one login for this site and your Valiance dashboard. ") +
-              "Each plan shows on the customer's record in your Valiance CRM, with missed payments on the call list. Your CRM gets the customer's name, contact details and rego, what the plan is for, and what's paid. It never gets bank details, and it can't change a plan."
+              "Your plans show there too. If you use our CRM, they're also on the customer's record, with missed payments on the call list. Valiance gets the customer's name, contact details and rego, what the plan is for, and what's paid. It never gets bank details, and it can't change a plan."
             }
           >
             {crm ? (
@@ -186,7 +188,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-5">
-                  <a href={CRM_PLANS_PAGE} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+                  <a href={`${home}/dashboard/payment-plans`} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
                     See your plans in Valiance<span className="sr-only"> (opens in a new tab)</span>
                   </a>
                   {(crm.problem === "key" || !centre.valiance_workshop_id) && (

@@ -170,8 +170,17 @@ test("codes are swapped with the secret, and pages outside the dashboard are ref
   await assert.rejects(v.swapCode("c".repeat(32), "v"));
   for (const bad of ["https://evil.example", "//evil.example", "/dashboard/../admin", "/dashboardx", null]) assert.equal(v.safeNext(bad), "/dashboard");
   assert.equal(v.safeNext("/dashboard/plans/12"), "/dashboard/plans/12");
-  const { pending, url } = v.newPendingLogin("login", "/dashboard", true);
+  const { pending, url } = v.newPendingLogin("login", "/dashboard", { retry: true });
   assert.ok(pending.state.startsWith("r_") && !url.includes(pending.verifier) && !url.includes("connect"));
   assert.deepEqual(v.readPendingLogin(JSON.stringify(pending)), pending);
   assert.equal(v.readPendingLogin("nonsense"), null);
+});
+
+test("people log in on Payment Plans' own site, or on the main one if they came from it", () => {
+  const own = v.newPendingLogin("login", "/dashboard");
+  const main = v.newPendingLogin("link", "/dashboard", { retry: true, main: true });
+  assert.equal(new URL(own.url).origin, "https://valiance-payments.vercel.app");
+  assert.equal(new URL(main.url).origin, process.env.VALIANCE_URL);
+  assert.deepEqual([own, main].map((x) => [v.isRetry(x.pending.state), v.isFromMain(x.pending.state)]), [[false, false], [true, true]]);
+  assert.match(main.pending.state, /^[\w-]{20,64}$/); // What Valiance accepts.
 });
