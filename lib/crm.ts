@@ -62,6 +62,28 @@ export async function disconnectCrm(centreId: number) {
   await db.run("DELETE FROM crm_connections WHERE service_centre_id = $1", [centreId]);
 }
 
+// Can this workshop set up new plans? Not once Payment Plans has left its Valiance plan. Plans
+// already running carry on, and can still be managed. A workshop that isn't connected isn't
+// billed there. If Valiance can't be reached, it can.
+export async function canStartPlans(centreId: number): Promise<boolean> {
+  const row = await db.one<{ api_key: string }>("SELECT api_key FROM crm_connections WHERE service_centre_id = $1", [centreId]);
+  if (!row) return true;
+  try {
+    const res = await fetch(`${VALIANCE_URL}/api/open`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${row.api_key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ app: "payment-plans" }),
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(5_000),
+    });
+    return !res.ok || ((await res.json()) as { open?: unknown }).open !== false;
+  } catch (err) {
+    console.error("Checking a workshop's Valiance plan failed:", err instanceof Error ? err.message : err);
+    return true;
+  }
+}
+
 type Snapshot = {
   ref: number;
   status: PlanStatus;

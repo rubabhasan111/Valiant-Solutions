@@ -9,6 +9,7 @@ const KEY = "k".repeat(32);
 
 const received = [];
 let mode = "ok";
+let planOpen = true;
 const fake = http.createServer(async (req, res) => {
   let body = "";
   for await (const chunk of req) body += chunk;
@@ -16,6 +17,7 @@ const fake = http.createServer(async (req, res) => {
   if (mode === "down") return reply(503, {});
   if (mode === "revoked" || req.headers.authorization !== `Bearer ${KEY}`) return reply(401, { error: "no" });
   const plan = JSON.parse(body);
+  if (req.url === "/api/open") return reply(200, { open: planOpen, app: plan.app });
   if (mode === "refuse2" && plan.description === "Second") return reply(400, { error: "no", field: "description" });
   received.push(plan);
   reply(200, { ok: true });
@@ -60,6 +62,19 @@ const problem = async () => (await crm.getCrmConnection(centre)).problem;
 test("nothing is sent before a workshop connects", async () => {
   assert.equal(await crm.syncPlansToCrm(), 0);
   assert.equal(received.length, 0);
+});
+
+test("a workshop whose Valiance plan has ended can't start new plans, but an outage never stops one", async () => {
+  assert.equal(await crm.canStartPlans(centre), true, "not connected, so not billed there");
+  await crm.saveCrmKey(centre, KEY, "Test Motors");
+  assert.equal(await crm.canStartPlans(centre), true);
+  planOpen = false;
+  assert.equal(await crm.canStartPlans(centre), false);
+  assert.equal(await crm.canStartPlans(other), true);
+  mode = "down";
+  assert.equal(await crm.canStartPlans(centre), true);
+  mode = "ok";
+  planOpen = true;
 });
 
 test("the key is saved, and never read back out", async () => {

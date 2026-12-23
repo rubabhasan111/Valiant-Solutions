@@ -3,7 +3,7 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireWorkshop } from "@/lib/auth/dal";
-import { syncPlansToCrm } from "@/lib/crm";
+import { canStartPlans, syncPlansToCrm } from "@/lib/crm";
 import { deliverPendingMessages } from "@/lib/messaging";
 import { formatAud } from "@/lib/money";
 import { normaliseAuMobile } from "@/lib/phone";
@@ -52,6 +52,10 @@ export async function createPlanAction(_prev: PlanFormState, formData: FormData)
 
   if (!(centre.charges_enabled && centre.becs_capability === "active")) {
     return { error: "Finish Stripe onboarding before creating payment plans.", values };
+  }
+
+  if (!(await canStartPlans(centre.id))) {
+    return { error: "Payment Plans isn't in your Valiance plan any more, so you can't set up new plans.", values };
   }
 
   const fieldErrors: Partial<Record<Field, string>> = {};
